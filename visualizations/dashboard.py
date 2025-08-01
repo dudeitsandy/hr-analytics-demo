@@ -913,6 +913,8 @@ def create_tenure_analysis(filters: Dict = None):
         # Show longest and shortest average tenure metrics
         st.markdown("### 📊 Tenure Highlights")
         
+        # Note: Displaying both years and days for consistency with the bar chart above
+        # This addresses feedback about making the tenure display more informative
         # Calculate longest and shortest average tenure by role and department
         if not tenure_stats.empty:
             # Filter out any tenure data with 0 or negative values to ensure shortest is greater than 0
@@ -941,7 +943,7 @@ def create_tenure_analysis(filters: Dict = None):
                     <div class="metric-card">
                         <div class="metric-title">Longest Average Tenure by Role</div>
                         <div class="metric-value-large">{longest_role['applied_role'] if pd.notna(longest_role['applied_role']) else 'Unknown'}</div>
-                        <div class="metric-label-dark">{longest_role['Avg_Tenure_Years']:.1f} years</div>
+                        <div class="metric-label-dark">{longest_role['Avg_Tenure_Years']:.1f} years ({longest_role['Avg_Tenure_Days']:.0f} days)</div>
                     </div>
                     """, unsafe_allow_html=True)
                     
@@ -949,7 +951,7 @@ def create_tenure_analysis(filters: Dict = None):
                     <div class="metric-card">
                         <div class="metric-title">Longest Average Tenure by Department</div>
                         <div class="metric-value-large">{longest_dept_name if pd.notna(longest_dept_name) else 'Unknown'}</div>
-                        <div class="metric-label-dark">{longest_dept_avg:.1f} years</div>
+                        <div class="metric-label-dark">{longest_dept_avg:.1f} years ({(longest_dept_avg * 365.25):.0f} days)</div>
                     </div>
                     """, unsafe_allow_html=True)
                 
@@ -958,7 +960,7 @@ def create_tenure_analysis(filters: Dict = None):
                     <div class="metric-card">
                         <div class="metric-title">Shortest Average Tenure by Role</div>
                         <div class="metric-value-large">{shortest_role['applied_role'] if pd.notna(shortest_role['applied_role']) else 'Unknown'}</div>
-                        <div class="metric-label-dark">{shortest_role['Avg_Tenure_Years']:.1f} years</div>
+                        <div class="metric-label-dark">{shortest_role['Avg_Tenure_Years']:.1f} years ({shortest_role['Avg_Tenure_Days']:.0f} days)</div>
                     </div>
                     """, unsafe_allow_html=True)
                     
@@ -966,7 +968,7 @@ def create_tenure_analysis(filters: Dict = None):
                     <div class="metric-card">
                         <div class="metric-title">Shortest Average Tenure by Department</div>
                         <div class="metric-value-large">{shortest_dept_name if pd.notna(shortest_dept_name) else 'Unknown'}</div>
-                        <div class="metric-label-dark">{shortest_dept_avg:.1f} years</div>
+                        <div class="metric-label-dark">{shortest_dept_avg:.1f} years ({(shortest_dept_avg * 365.25):.0f} days)</div>
                     </div>
                     """, unsafe_allow_html=True)
             else:
@@ -975,14 +977,18 @@ def create_tenure_analysis(filters: Dict = None):
         # Show detailed tenure statistics
         st.markdown("### 📊 Detailed Tenure Statistics")
         
-        # Display as a table with better formatting
-        display_stats = tenure_stats[['applied_role', 'Department', 'Employee_Count', 'Avg_Tenure_Years', 'Min_Tenure_Years', 'Max_Tenure_Years']].rename(columns={
+        # Display as a table with better formatting - include both years and days
+        tenure_stats['Avg_Tenure_Display'] = tenure_stats['Avg_Tenure_Years'].apply(lambda x: f"{x:.1f} years ({x*365.25:.0f} days)")
+        tenure_stats['Min_Tenure_Display'] = tenure_stats['Min_Tenure_Years'].apply(lambda x: f"{x:.1f} years ({x*365.25:.0f} days)")
+        tenure_stats['Max_Tenure_Display'] = tenure_stats['Max_Tenure_Years'].apply(lambda x: f"{x:.1f} years ({x*365.25:.0f} days)")
+        
+        display_stats = tenure_stats[['applied_role', 'Department', 'Employee_Count', 'Avg_Tenure_Display', 'Min_Tenure_Display', 'Max_Tenure_Display']].rename(columns={
             'applied_role': 'Role',
             'Department': 'Department',
             'Employee_Count': 'Employees',
-            'Avg_Tenure_Years': 'Avg (Years)',
-            'Min_Tenure_Years': 'Min (Years)',
-            'Max_Tenure_Years': 'Max (Years)'
+            'Avg_Tenure_Display': 'Average Tenure',
+            'Min_Tenure_Display': 'Min Tenure',
+            'Max_Tenure_Display': 'Max Tenure'
         })
         
         st.dataframe(display_stats, use_container_width=True)
@@ -995,7 +1001,7 @@ def create_tenure_analysis(filters: Dict = None):
         st.info("Please check if the API is running and data is available")
 
 def add_tenure_insights(tenure_stats: pd.DataFrame):
-    """Add insights for tenure analysis"""
+    """Add insights for tenure analysis with both years and days for consistency"""
     if tenure_stats.empty:
         return
     
@@ -1017,7 +1023,7 @@ def add_tenure_insights(tenure_stats: pd.DataFrame):
         <div class="insight-box">
             <strong>🏆 Longest Average Tenure:</strong><br>
             {highest_tenure['applied_role']} - {highest_tenure['Department']}<br>
-            {highest_tenure['Avg_Tenure_Years']} years ({highest_tenure['Employee_Count']} employees)
+            {highest_tenure['Avg_Tenure_Years']} years ({highest_tenure['Avg_Tenure_Days']:.0f} days) - {highest_tenure['Employee_Count']} employees
         </div>
         """, unsafe_allow_html=True)
     
@@ -1026,7 +1032,7 @@ def add_tenure_insights(tenure_stats: pd.DataFrame):
         <div class="insight-box">
             <strong>🆕 Shortest Average Tenure:</strong><br>
             {lowest_tenure['applied_role']} - {lowest_tenure['Department']}<br>
-            {lowest_tenure['Avg_Tenure_Years']} years ({lowest_tenure['Employee_Count']} employees)
+            {lowest_tenure['Avg_Tenure_Years']} years ({lowest_tenure['Avg_Tenure_Days']:.0f} days) - {lowest_tenure['Employee_Count']} employees
         </div>
         """, unsafe_allow_html=True)
 
