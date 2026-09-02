@@ -1301,34 +1301,41 @@ def create_additional_metrics(filters: Dict = None):
                 """, unsafe_allow_html=True)
     
     with col2:
-        if employee_data and employee_data.get('employees'):
-            employees = employee_data['employees']
-            
-            # Apply filters
-            if filters:
-                if filters.get('role') and filters['role'] != 'All':
-                    # Use applied_role column if it exists, otherwise use role
-                    if any('applied_role' in emp for emp in employees):
-                        employees = [e for e in employees if e.get('applied_role') == filters['role']]
-                    else:
-                        employees = [e for e in employees if e.get('role') == filters['role']]
-                if filters.get('department') and filters['department'] != 'All':
-                    employees = [e for e in employees if e.get('Department') == filters['department']]
-                if filters.get('employee_type') and filters['employee_type'] != 'All':
-                    employees = [e for e in employees if e.get('Employment Type') == filters['employee_type']]
+        if employee_data:
+            # Handle both list and dict responses from API
+            if isinstance(employee_data, list):
+                employees = employee_data
+            elif isinstance(employee_data, dict) and employee_data.get('employees'):
+                employees = employee_data['employees']
+            else:
+                employees = []
             
             if employees:
-                # Average salary
-                salaries = [emp['Salary'] for emp in employees if emp.get('Salary')]
-                if salaries:
-                    avg_salary = sum(salaries) / len(salaries)
-                    st.markdown(f"""
-                    <div class="metric-card">
-                        <div class="metric-title">Overall Average Salary</div>
-                        <div class="metric-value-large">${avg_salary:,.0f}</div>
-                        <div class="metric-label-dark">Across filtered employees</div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                # Apply filters
+                if filters:
+                    if filters.get('role') and filters['role'] != 'All':
+                        # Use applied_role column if it exists, otherwise use role
+                        if any('applied_role' in emp for emp in employees):
+                            employees = [e for e in employees if e.get('applied_role') == filters['role']]
+                        else:
+                            employees = [e for e in employees if e.get('role') == filters['role']]
+                    if filters.get('department') and filters['department'] != 'All':
+                        employees = [e for e in employees if e.get('Department') == filters['department']]
+                    if filters.get('employee_type') and filters['employee_type'] != 'All':
+                        employees = [e for e in employees if e.get('Employment Type') == filters['employee_type']]
+                
+                if employees:
+                    # Average salary
+                    salaries = [emp['Salary'] for emp in employees if emp.get('Salary')]
+                    if salaries:
+                        avg_salary = sum(salaries) / len(salaries)
+                        st.markdown(f"""
+                        <div class="metric-card">
+                            <div class="metric-title">Overall Average Salary</div>
+                            <div class="metric-value-large">${avg_salary:,.0f}</div>
+                            <div class="metric-label-dark">Across filtered employees</div>
+                        </div>
+                        """, unsafe_allow_html=True)
 
 def create_headcount_by_day_graph(filters: Dict = None):
     """Create headcount by day graph showing active employees over time"""
@@ -1470,17 +1477,35 @@ def get_available_filters():
         'employee_types': ['All']
     }
     
+    # Process hiring metrics data for roles
     if hiring_metrics and hiring_metrics.get('metrics'):
-        roles = list(set([m.get('role', '') for m in hiring_metrics['metrics'] if m.get('role')]))
-        departments = list(set([m.get('department', '') for m in hiring_metrics['metrics'] if m.get('department') and m.get('department') != 'Unknown']))
-        filters['roles'].extend(sorted(roles))
-        # Only add departments if they're not all "Unknown"
-        if departments:
-            filters['departments'].extend(sorted(departments))
+        metrics = hiring_metrics['metrics']
+        
+        # Extract roles
+        roles = list(set([m.get('role', '') for m in metrics if m.get('role') and m.get('role').strip()]))
+        if roles:
+            filters['roles'].extend(sorted(roles))
     
-    if employee_data and employee_data.get('employees'):
-        employee_types = list(set([e.get('employment_type', '') for e in employee_data['employees'] if e.get('employment_type')]))
-        filters['employee_types'].extend(sorted(employee_types))
+    # Process employee data for departments and employee types
+    if employee_data:
+        # Handle both list and dict responses from API
+        if isinstance(employee_data, list):
+            employees = employee_data
+        elif isinstance(employee_data, dict) and employee_data.get('employees'):
+            employees = employee_data['employees']
+        else:
+            employees = []
+        
+        if employees:
+            # Extract departments (since hiring metrics has "Unknown" for all)
+            departments = list(set([e.get('Department', '') for e in employees if e.get('Department') and e.get('Department').strip()]))
+            if departments:
+                filters['departments'].extend(sorted(departments))
+            
+            # Extract employee types (note: field is "Employment Type" not "employment_type")
+            employee_types = list(set([e.get('Employment Type', '') for e in employees if e.get('Employment Type') and e.get('Employment Type').strip()]))
+            if employee_types:
+                filters['employee_types'].extend(sorted(employee_types))
     
     return filters
 
