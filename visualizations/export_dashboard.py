@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Export Dashboard Charts
-Generate static images of key dashboard charts for submission
+Generate static images of key dashboard charts
 """
 
 import plotly.express as px

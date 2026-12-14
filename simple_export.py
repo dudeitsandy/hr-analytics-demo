@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Simple Chart Export
-Generate basic chart images for submission
+Generate basic chart images
 """
 
 import pandas as pd
